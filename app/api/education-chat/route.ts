@@ -7,14 +7,17 @@ import {
   InferUITools,
   UIDataTypes,
 } from "ai"
-import { createGroq } from "@ai-sdk/groq"
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import * as z from "zod"
 
 export const maxDuration = 30
 
-const groq = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
-  compatibility: "compatible",
+const groq = createOpenAICompatible({
+  name: "groq",
+  baseURL: "https://api.groq.com/openai/v1",
+  headers: {
+    Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+  },
 })
 
 const generatePhaseTool = tool({
@@ -124,7 +127,7 @@ Guidelines for creating new pathways:
 Always be supportive and celebrate the user's curiosity and initiative.`
 
   const result = streamText({
-    model: groq("llama-3.3-70b-versatile"),
+    model: groq.chatModel("llama-3.3-70b-versatile"),
     system: systemPrompt,
     messages: await convertToModelMessages(messages),
     tools,
