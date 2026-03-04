@@ -193,6 +193,14 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => {
       setDeviceStatus("connected")
       setDemoMode(true)
+      // Seed initial bio history so charts have data immediately
+      const now = Date.now()
+      const initialHistory: BioDataPoint[] = Array.from({ length: 10 }, (_, i) => ({
+        time: now - (10 - i) * 3000,
+        dopamine: 60 + Math.sin(i * 0.3) * 8 + (Math.random() - 0.5) * 6,
+        cortisol: 28 + Math.cos(i * 0.25) * 5 + (Math.random() - 0.5) * 4,
+      }))
+      setBioHistory(initialHistory)
     }, 2000)
   }, [])
 

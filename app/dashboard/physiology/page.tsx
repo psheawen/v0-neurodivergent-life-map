@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { Activity, Brain, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { NavHeader } from "@/components/nav-header"
 import { DemoControls } from "@/components/demo-controls"
 import { BreathingExercise } from "@/components/breathing-exercise"
@@ -73,7 +74,7 @@ function CognitiveStateCard({ state }: { state: string }) {
 export default function PhysiologyDashboard() {
   const {
     demoMode, deviceStatus, dopamine, cortisol, bioHistory,
-    cognitiveState, stressLevel, adaptiveMode,
+    cognitiveState, stressLevel, adaptiveMode, connectDevice,
   } = useBiosensor()
   const isStressed = adaptiveMode && stressLevel === "high"
 
@@ -87,6 +88,8 @@ export default function PhysiologyDashboard() {
   }, [bioHistory])
 
   const isActive = demoMode && deviceStatus === "connected"
+
+  console.log("[v0] Physiology page - demoMode:", demoMode, "deviceStatus:", deviceStatus, "isActive:", isActive, "bioHistory length:", bioHistory.length, "dopamine:", dopamine, "cortisol:", cortisol)
 
   return (
     <div className={cn("min-h-screen bg-background transition-all duration-500", isStressed && "bg-calm")}>
@@ -109,6 +112,17 @@ export default function PhysiologyDashboard() {
                 <p className="text-muted-foreground text-center">
                   Connect your device and enable demo mode to see live physiological data.
                 </p>
+                {deviceStatus === "connecting" ? (
+                  <Button disabled className="gap-2">
+                    <Activity className="h-4 w-4 animate-spin" />
+                    Connecting...
+                  </Button>
+                ) : (
+                  <Button className="gap-2" onClick={connectDevice}>
+                    <Activity className="h-4 w-4" />
+                    Start Demo Mode
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ) : (
