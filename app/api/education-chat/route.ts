@@ -1,6 +1,7 @@
 import {
   convertToModelMessages,
   streamText,
+  stepCountIs,
   tool,
   UIMessage,
   validateUIMessages,
@@ -127,6 +128,7 @@ Always be supportive and celebrate the user's curiosity and initiative.`
     system: systemPrompt,
     messages: await convertToModelMessages(messages),
     tools,
+    stopWhen: stepCountIs(5),
   })
 
   return result.toUIMessageStreamResponse()

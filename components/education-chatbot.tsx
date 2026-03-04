@@ -1,12 +1,11 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useMemo } from "react"
 import { useChat } from "@ai-sdk/react"
-import { DefaultChatTransport } from "ai"
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai"
 import {
   MessageSquare,
   Send,
-  X,
   Plus,
   CheckCircle2,
   Sparkles,
@@ -74,9 +73,9 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
   const [input, setInput] = useState("")
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const { messages, sendMessage, addToolOutput, status } =
-    useChat<PathwayChatMessage>({
-      transport: new DefaultChatTransport({
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
         api: "/api/education-chat",
         prepareSendMessagesRequest: ({ id, messages }) => ({
           body: {
@@ -86,10 +85,18 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
           },
         }),
       }),
+    [pathwayContext]
+  )
+
+  const { messages, sendMessage, addToolOutput, status } =
+    useChat<PathwayChatMessage>({
+      transport,
+      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
 
       onToolCall({ toolCall }) {
         if (toolCall.dynamic) return
         // Both tools are client-side — user must click to approve
+        // Do not auto-resolve; the user will click "Add to Pathway" / "Create Journey"
       },
     })
 
@@ -101,8 +108,18 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
     }
   }, [messages, isLoading])
 
+  useEffect(() => {
+    console.log("[v0] Chat status:", status)
+    console.log("[v0] Messages count:", messages.length)
+    if (messages.length > 0) {
+      const last = messages[messages.length - 1]
+      console.log("[v0] Last message role:", last.role, "parts:", last.parts.map(p => p.type))
+    }
+  }, [messages, status])
+
   const handleSend = (text: string) => {
     if (!text.trim() || isLoading) return
+    console.log("[v0] Sending message:", text)
     sendMessage({ text })
     setInput("")
   }
