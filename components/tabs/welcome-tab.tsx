@@ -3,6 +3,7 @@
 import { Brain, Activity, Compass, Sparkles, Shield } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
@@ -31,7 +32,7 @@ const features = [
 ]
 
 export function WelcomeTab() {
-  const { adaptiveMode, stressLevel, cognitiveState } = useBiosensor()
+  const { adaptiveMode, stressLevel, cognitiveState, demoMode, deviceStatus, connectDevice } = useBiosensor()
   const isStressed = adaptiveMode && stressLevel === "high"
 
   return (
@@ -89,15 +90,39 @@ export function WelcomeTab() {
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <Link href="/device">
-          <Button size="lg" className="gap-2">
-            <Activity className="h-4 w-4" />
-            Connect Biosensor Device
+        {demoMode && deviceStatus === "connected" ? (
+          <>
+            <Badge variant="outline" className="text-xs text-success border-success/40">
+              Demo Mode Active
+            </Badge>
+            <p className="text-xs text-muted-foreground">
+              Simulated biosensor data is streaming. Use the control panel in the bottom-right to trigger events.
+            </p>
+          </>
+        ) : deviceStatus === "connecting" ? (
+          <Button size="lg" disabled className="gap-2">
+            <Activity className="h-4 w-4 animate-spin" />
+            Connecting...
           </Button>
-        </Link>
-        <p className="text-xs text-muted-foreground">
-          Demo mode available -- no real hardware required
-        </p>
+        ) : (
+          <>
+            <div className="flex flex-col items-center gap-2 sm:flex-row">
+              <Button size="lg" className="gap-2" onClick={connectDevice}>
+                <Sparkles className="h-4 w-4" />
+                Start Demo Mode
+              </Button>
+              <Link href="/device">
+                <Button size="lg" variant="outline" className="gap-2">
+                  <Activity className="h-4 w-4" />
+                  Device Settings
+                </Button>
+              </Link>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              No real hardware required. Click "Start Demo Mode" to simulate live biosensor data instantly.
+            </p>
+          </>
+        )}
       </div>
     </div>
   )
