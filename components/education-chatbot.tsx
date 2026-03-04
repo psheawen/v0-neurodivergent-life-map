@@ -160,8 +160,8 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
 
       {/* Chat drawer */}
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="max-h-[85vh]">
-          <DrawerHeader className="border-b border-border pb-3">
+        <DrawerContent className="flex max-h-[85vh] flex-col">
+          <DrawerHeader className="shrink-0 border-b border-border pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
@@ -187,7 +187,7 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
           </DrawerHeader>
 
           {/* Messages area */}
-          <ScrollArea className="flex-1 px-4" style={{ height: "calc(85vh - 180px)" }}>
+          <ScrollArea className="min-h-0 flex-1 px-4">
             <div ref={scrollRef} className="flex flex-col gap-4 py-4">
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center gap-4 py-6">
