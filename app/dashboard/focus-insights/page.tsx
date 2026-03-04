@@ -4,7 +4,6 @@ import { useMemo } from "react"
 import { Clock, TrendingDown, AlertTriangle, Zap, BarChart3, Activity } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { NavHeader } from "@/components/nav-header"
 import { DemoControls } from "@/components/demo-controls"
 import { BreathingExercise } from "@/components/breathing-exercise"
@@ -147,12 +146,10 @@ function TaskReorderSuggestion() {
 export default function FocusInsightsPage() {
   const {
     demoMode, deviceStatus, dopamine, cortisol, behavioralMetrics,
-    optimalFocusHours, adaptiveMode, stressLevel, connectDevice,
+    optimalFocusHours, adaptiveMode, stressLevel,
   } = useBiosensor()
   const isStressed = adaptiveMode && stressLevel === "high"
   const isActive = demoMode && deviceStatus === "connected"
-
-  console.log("[v0] Focus page - demoMode:", demoMode, "deviceStatus:", deviceStatus, "isActive:", isActive)
 
   const insights = useMemo(() => {
     if (!isActive) return []
@@ -178,19 +175,8 @@ export default function FocusInsightsPage() {
               <CardContent className="flex flex-col items-center gap-4 py-12">
                 <BarChart3 className="h-12 w-12 text-muted-foreground" />
                 <p className="text-muted-foreground text-center">
-                  Connect your device and enable demo mode to see focus insights.
+                  Connect your device to see focus insights.
                 </p>
-                {deviceStatus === "connecting" ? (
-                  <Button disabled className="gap-2">
-                    <Activity className="h-4 w-4 animate-spin" />
-                    Connecting...
-                  </Button>
-                ) : (
-                  <Button className="gap-2" onClick={connectDevice}>
-                    <Activity className="h-4 w-4" />
-                    Start Demo Mode
-                  </Button>
-                )}
               </CardContent>
             </Card>
           ) : (

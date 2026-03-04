@@ -207,6 +207,13 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
   const disconnectDevice = useCallback(() => {
     setDeviceStatus("disconnected")
     setDemoMode(false)
+    setBioHistory([])
+    setDopamine(65)
+    setCortisol(30)
+    setBattery(87)
+    setSignalStrength(92)
+    tickRef.current = 0
+    overrideRef.current = null
   }, [])
 
   const triggerStressSpike = useCallback(() => {
