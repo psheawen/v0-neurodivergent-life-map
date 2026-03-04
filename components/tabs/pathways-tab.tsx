@@ -21,6 +21,7 @@ import { Progress } from "@/components/ui/progress"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { useAssessment } from "@/lib/assessment-context"
 import { useVoice } from "@/hooks/use-voice"
+import { EducationChatbot } from "@/components/education-chatbot"
 import { cn } from "@/lib/utils"
 
 /* ───── Pathway data ───── */
