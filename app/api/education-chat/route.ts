@@ -14,6 +14,7 @@ export const maxDuration = 30
 
 const groq = createGroq({
   apiKey: process.env.GROQ_API_KEY,
+  compatibility: "compatible",
 })
 
 const generatePhaseTool = tool({
