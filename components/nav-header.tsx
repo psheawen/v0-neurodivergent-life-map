@@ -1,21 +1,11 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Brain, Activity, BarChart3, Pill, Settings, Moon, Sun } from "lucide-react"
+import { Brain, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { cn } from "@/lib/utils"
-
-const navItems = [
-  { href: "/", label: "Home", icon: Brain },
-  { href: "/device", label: "Device", icon: Activity },
-  { href: "/dashboard/physiology", label: "Physiology", icon: BarChart3 },
-  { href: "/dashboard/focus-insights", label: "Focus", icon: BarChart3 },
-  { href: "/settings/medication", label: "Medication", icon: Pill },
-]
 
 function CognitiveStateBadge({ state }: { state: string }) {
   const colors: Record<string, string> = {
@@ -38,7 +28,6 @@ function CognitiveStateBadge({ state }: { state: string }) {
 }
 
 export function NavHeader() {
-  const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const { demoMode, deviceStatus, cognitiveState, stressLevel, adaptiveMode } = useBiosensor()
   const isStressed = adaptiveMode && stressLevel === "high"
@@ -59,28 +48,6 @@ export function NavHeader() {
           )}
         </div>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {navItems.map(item => {
-            const isActive = pathname === item.href
-            const Icon = item.icon
-            return (
-              <Link key={item.href} href={item.href}>
-                <Button
-                  variant={isActive ? "default" : "ghost"}
-                  size="sm"
-                  className={cn(
-                    "gap-2 text-sm",
-                    isStressed && "text-base"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span className={cn(isStressed && "sr-only md:not-sr-only")}>{item.label}</span>
-                </Button>
-              </Link>
-            )
-          })}
-        </nav>
-
         <div className="flex items-center gap-2">
           {demoMode && (
             <Badge variant="outline" className="text-xs text-primary border-primary">
@@ -98,22 +65,6 @@ export function NavHeader() {
           </Button>
         </div>
       </div>
-
-      {/* Mobile nav */}
-      <nav className="flex items-center gap-1 overflow-x-auto border-t border-border px-4 py-2 md:hidden">
-        {navItems.map(item => {
-          const isActive = pathname === item.href
-          const Icon = item.icon
-          return (
-            <Link key={item.href} href={item.href}>
-              <Button variant={isActive ? "default" : "ghost"} size="sm" className="gap-1.5 text-xs whitespace-nowrap">
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </Button>
-            </Link>
-          )
-        })}
-      </nav>
     </header>
   )
 }
