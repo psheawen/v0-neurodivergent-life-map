@@ -1,86 +1,164 @@
 "use client"
 
-import { useState } from "react"
-import { CheckCircle2, Circle, Clock, Star, ChevronDown, ChevronUp } from "lucide-react"
+import { useState, useMemo } from "react"
+import {
+  CheckCircle2,
+  Circle,
+  Star,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+  ArrowRight,
+  Sparkles,
+  TrendingUp,
+  Target,
+  Volume2,
+  VolumeX,
+} from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { useBiosensor } from "@/lib/biosensor-engine"
+import { useAssessment } from "@/lib/assessment-context"
+import { useVoice } from "@/hooks/use-voice"
 import { cn } from "@/lib/utils"
 
-interface Milestone {
+/* ───── Locked state ───── */
+
+function LockedLifeMap() {
+  return (
+    <div className="flex flex-col items-center gap-6 py-12 text-center">
+      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+        <Lock className="h-10 w-10 text-muted-foreground" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold text-foreground">
+          Your Life Map Awaits
+        </h2>
+        <p className="max-w-md text-sm text-muted-foreground leading-relaxed">
+          Complete both the Autism and ADHD assessments to unlock your personalized Life Map.
+          Your map will be tailored to your unique strengths, growth areas, and recommended actions.
+        </p>
+      </div>
+      <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 p-4 max-w-sm">
+        <Sparkles className="h-5 w-5 text-primary shrink-0" />
+        <p className="text-sm text-muted-foreground text-left">
+          Go to the Assessment tab to get started. Each assessment takes about 5 minutes.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/* ───── Types ───── */
+
+interface LifeMapNode {
   id: string
   title: string
   description: string
-  status: "completed" | "in-progress" | "upcoming"
-  tasks: { id: string; label: string; done: boolean }[]
-  category: string
+  icon: "star" | "target" | "trend"
+  items: { id: string; label: string; done: boolean }[]
+  category: "strength" | "growth" | "action"
 }
 
-const initialMilestones: Milestone[] = [
-  {
-    id: "m1",
-    title: "Self-Discovery",
-    description: "Understand your neurodivergent profile, strengths, and preferred working styles.",
-    status: "completed",
-    category: "Foundation",
-    tasks: [
-      { id: "t1", label: "Complete self-assessment", done: true },
-      { id: "t2", label: "Identify top 3 strengths", done: true },
-      { id: "t3", label: "Map sensory preferences", done: true },
+/* ───── Generate personalized data ───── */
+
+function generateLifeMap(
+  autismStrengths: string[],
+  adhdStrengths: string[],
+  autismGrow: string[],
+  adhdGrow: string[],
+  autismActions: string[],
+  adhdActions: string[],
+): LifeMapNode[] {
+  const nodes: LifeMapNode[] = []
+
+  // Strengths node
+  const allStrengths = [...new Set([...autismStrengths, ...adhdStrengths])]
+  nodes.push({
+    id: "strengths",
+    title: "Your Combined Strengths",
+    description: "These are your superpowers -- the qualities that make you uniquely capable.",
+    icon: "star",
+    category: "strength",
+    items: allStrengths.map((s, i) => ({
+      id: `str-${i}`,
+      label: s,
+      done: false,
+    })),
+  })
+
+  // Growth areas node
+  const allGrow = [...new Set([...autismGrow, ...adhdGrow])]
+  nodes.push({
+    id: "growth",
+    title: "Areas to Develop",
+    description: "These are areas where targeted strategies can make a meaningful difference.",
+    icon: "trend",
+    category: "growth",
+    items: allGrow.map((g, i) => ({
+      id: `grow-${i}`,
+      label: g,
+      done: false,
+    })),
+  })
+
+  // Autism-specific actions
+  nodes.push({
+    id: "autism-actions",
+    title: "Autism-Informed Actions",
+    description: "Practical steps drawn from your autism assessment profile.",
+    icon: "target",
+    category: "action",
+    items: autismActions.map((a, i) => ({
+      id: `aact-${i}`,
+      label: a,
+      done: false,
+    })),
+  })
+
+  // ADHD-specific actions
+  nodes.push({
+    id: "adhd-actions",
+    title: "ADHD-Informed Actions",
+    description: "Practical steps drawn from your ADHD assessment profile.",
+    icon: "target",
+    category: "action",
+    items: adhdActions.map((a, i) => ({
+      id: `dact-${i}`,
+      label: a,
+      done: false,
+    })),
+  })
+
+  // Integration milestone
+  nodes.push({
+    id: "integration",
+    title: "Bringing It All Together",
+    description: "Final milestone: integrating your strengths into daily life and long-term goals.",
+    icon: "star",
+    category: "action",
+    items: [
+      { id: "int-1", label: "Review your strengths weekly and notice when you use them", done: false },
+      { id: "int-2", label: "Build one daily routine that honours both your autism and ADHD needs", done: false },
+      { id: "int-3", label: "Share your profile with someone you trust for accountability", done: false },
+      { id: "int-4", label: "Revisit and retake assessments as you grow and change", done: false },
     ],
-  },
-  {
-    id: "m2",
-    title: "Build Your Toolkit",
-    description: "Develop personalized strategies and tools that support your cognitive patterns.",
-    status: "in-progress",
-    category: "Skills",
-    tasks: [
-      { id: "t4", label: "Set up focus environment", done: true },
-      { id: "t5", label: "Create morning routine", done: true },
-      { id: "t6", label: "Establish break strategies", done: false },
-      { id: "t7", label: "Try 3 productivity techniques", done: false },
-    ],
-  },
-  {
-    id: "m3",
-    title: "Career Exploration",
-    description: "Explore career paths that align with your neurodivergent strengths.",
-    status: "upcoming",
-    category: "Career",
-    tasks: [
-      { id: "t8", label: "Research strength-aligned careers", done: false },
-      { id: "t9", label: "Connect with neurodivergent mentors", done: false },
-      { id: "t10", label: "Try one skill-building project", done: false },
-    ],
-  },
-  {
-    id: "m4",
-    title: "Community & Support",
-    description: "Build a support network and connect with the neurodivergent community.",
-    status: "upcoming",
-    category: "Social",
-    tasks: [
-      { id: "t11", label: "Join a support group", done: false },
-      { id: "t12", label: "Find an accountability partner", done: false },
-      { id: "t13", label: "Share your story", done: false },
-    ],
-  },
-  {
-    id: "m5",
-    title: "Launch & Thrive",
-    description: "Take confident steps toward your goals with your personalized support system.",
-    status: "upcoming",
-    category: "Growth",
-    tasks: [
-      { id: "t14", label: "Set 90-day goals", done: false },
-      { id: "t15", label: "Begin career transition steps", done: false },
-      { id: "t16", label: "Celebrate your progress", done: false },
-    ],
-  },
-]
+  })
+
+  return nodes
+}
+
+/* ───── Icon helper ───── */
+
+function NodeIcon({ type, className }: { type: "star" | "target" | "trend"; className?: string }) {
+  if (type === "star") return <Star className={className} />
+  if (type === "target") return <Target className={className} />
+  return <TrendingUp className={className} />
+}
+
+/* ───── Engagement Insights (preserved from original) ───── */
 
 function EngagementInsights() {
   const { behavioralMetrics, demoMode, deviceStatus } = useBiosensor()
@@ -104,10 +182,6 @@ function EngagementInsights() {
           </Badge>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Task Switching</span>
-          <span className="text-xs text-foreground">{behavioralMetrics.taskSwitching > 3 ? "Frequent" : behavioralMetrics.taskSwitching > 1 ? "Moderate" : "Minimal"}</span>
-        </div>
-        <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Focus Stability</span>
           <div className="flex items-center gap-2">
             <Progress value={behavioralMetrics.focusStability} className="w-16 h-1.5" />
@@ -119,25 +193,71 @@ function EngagementInsights() {
   )
 }
 
+/* ───── Main component ───── */
+
 export function LifeMapTab() {
-  const [milestones, setMilestones] = useState(initialMilestones)
-  const [expandedId, setExpandedId] = useState<string | null>("m2")
-  const { recordClick, recordTaskSwitch, adaptiveMode, stressLevel } = useBiosensor()
+  const { bothCompleted, autismResult, adhdResult } = useAssessment()
+  const { recordClick, adaptiveMode, stressLevel } = useBiosensor()
+  const { speaking, supported, speakText, stopSpeaking } = useVoice()
   const isStressed = adaptiveMode && stressLevel === "high"
 
-  const totalTasks = milestones.flatMap(m => m.tasks).length
-  const doneTasks = milestones.flatMap(m => m.tasks).filter(t => t.done).length
-  const overallProgress = Math.round((doneTasks / totalTasks) * 100)
+  const initialNodes = useMemo(() => {
+    if (!autismResult || !adhdResult) return []
+    return generateLifeMap(
+      autismResult.strengths,
+      adhdResult.strengths,
+      autismResult.areasToGrow,
+      adhdResult.areasToGrow,
+      autismResult.suggestedActions,
+      adhdResult.suggestedActions,
+    )
+  }, [autismResult, adhdResult])
 
-  const toggleTask = (milestoneId: string, taskId: string) => {
+  const [nodes, setNodes] = useState<LifeMapNode[]>([])
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  // Sync nodes when initialNodes change (assessment completion)
+  const [prevInit, setPrevInit] = useState<LifeMapNode[]>([])
+  if (initialNodes !== prevInit && initialNodes.length > 0) {
+    setPrevInit(initialNodes)
+    setNodes(initialNodes)
+    setExpandedId(initialNodes[0]?.id ?? null)
+  }
+
+  if (!bothCompleted) {
+    return <LockedLifeMap />
+  }
+
+  const totalItems = nodes.flatMap(n => n.items).length
+  const doneItems = nodes.flatMap(n => n.items).filter(i => i.done).length
+  const overallProgress = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0
+
+  const toggleItem = (nodeId: string, itemId: string) => {
     recordClick()
-    setMilestones(prev => prev.map(m => {
-      if (m.id !== milestoneId) return m
+    setNodes(prev => prev.map(n => {
+      if (n.id !== nodeId) return n
       return {
-        ...m,
-        tasks: m.tasks.map(t => t.id === taskId ? { ...t, done: !t.done } : t),
+        ...n,
+        items: n.items.map(i => i.id === itemId ? { ...i, done: !i.done } : i),
       }
     }))
+  }
+
+  const readNode = (node: LifeMapNode) => {
+    const text = `${node.title}. ${node.description}. Items: ${node.items.map(i => i.label).join(". ")}`
+    speakText(text)
+  }
+
+  const categoryColors = {
+    strength: "bg-success text-success-foreground",
+    growth: "bg-warning text-warning-foreground",
+    action: "bg-primary text-primary-foreground",
+  }
+
+  const categoryBorder = {
+    strength: "border-success/30",
+    growth: "border-warning/30",
+    action: "border-primary/30",
   }
 
   return (
@@ -150,87 +270,111 @@ export function LifeMapTab() {
         <Progress value={overallProgress} />
       </div>
 
+      {/* Profile summary */}
+      {autismResult && adhdResult && (
+        <div className="flex flex-wrap gap-3">
+          <Badge className="bg-primary/10 text-primary border-0 px-3 py-1">
+            {autismResult.profile}
+          </Badge>
+          <Badge className="bg-accent/10 text-accent border-0 px-3 py-1">
+            {adhdResult.profile}
+          </Badge>
+        </div>
+      )}
+
       <EngagementInsights />
 
+      {/* Timeline */}
       <div className="flex flex-col gap-4">
-        {milestones.map((milestone, index) => {
-          const isExpanded = expandedId === milestone.id
-          const mDone = milestone.tasks.filter(t => t.done).length
-          const mTotal = milestone.tasks.length
-          const mProgress = Math.round((mDone / mTotal) * 100)
+        {nodes.map((node, index) => {
+          const isExpanded = expandedId === node.id
+          const nDone = node.items.filter(i => i.done).length
+          const nTotal = node.items.length
+          const nProgress = Math.round((nDone / nTotal) * 100)
 
           return (
-            <div key={milestone.id} className="flex gap-4">
-              {/* Timeline line */}
+            <div key={node.id} className="flex gap-4">
+              {/* Timeline connector */}
               <div className="flex flex-col items-center">
                 <div className={cn(
                   "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                  milestone.status === "completed" && "bg-success text-success-foreground",
-                  milestone.status === "in-progress" && "bg-primary text-primary-foreground",
-                  milestone.status === "upcoming" && "bg-muted text-muted-foreground",
+                  categoryColors[node.category],
                 )}>
-                  {milestone.status === "completed" ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : milestone.status === "in-progress" ? (
-                    <Clock className="h-4 w-4" />
-                  ) : (
-                    <Circle className="h-4 w-4" />
-                  )}
+                  <NodeIcon type={node.icon} className="h-4 w-4" />
                 </div>
-                {index < milestones.length - 1 && (
+                {index < nodes.length - 1 && (
                   <div className={cn(
                     "w-0.5 flex-1",
-                    milestone.status === "completed" ? "bg-success/40" : "bg-border"
+                    nProgress === 100 ? "bg-success/40" : "bg-border"
                   )} />
                 )}
               </div>
 
-              {/* Content */}
+              {/* Card */}
               <Card className={cn(
                 "flex-1 transition-shadow mb-2",
-                milestone.status === "in-progress" && "border-primary/30 shadow-sm",
+                isExpanded && categoryBorder[node.category],
               )}>
                 <CardHeader
                   className="cursor-pointer pb-2"
                   onClick={() => {
                     recordClick()
-                    recordTaskSwitch()
-                    setExpandedId(isExpanded ? null : milestone.id)
+                    setExpandedId(isExpanded ? null : node.id)
                   }}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <CardTitle className="text-base">{milestone.title}</CardTitle>
-                        <Badge variant="outline" className="text-xs">{milestone.category}</Badge>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <CardTitle className="text-base">{node.title}</CardTitle>
+                        <Badge variant="outline" className="text-xs capitalize">{node.category}</Badge>
                       </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{milestone.description}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{node.description}</p>
                     </div>
-                    {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {supported.tts && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            speaking ? stopSpeaking() : readNode(node)
+                          }}
+                          aria-label={speaking ? "Stop reading" : "Listen to section"}
+                        >
+                          {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                        </Button>
+                      )}
+                      {isExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </div>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <Progress value={mProgress} className="h-1.5 flex-1" />
-                    <span className="text-xs text-muted-foreground">{mDone}/{mTotal}</span>
+                    <Progress value={nProgress} className="h-1.5 flex-1" />
+                    <span className="text-xs text-muted-foreground">{nDone}/{nTotal}</span>
                   </div>
                 </CardHeader>
                 {isExpanded && (
                   <CardContent className="flex flex-col gap-2 pt-0">
-                    {milestone.tasks.map((task) => (
+                    {node.items.map((item) => (
                       <button
-                        key={task.id}
-                        onClick={() => toggleTask(milestone.id, task.id)}
+                        key={item.id}
+                        onClick={() => toggleItem(node.id, item.id)}
                         className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
                       >
-                        {task.done ? (
+                        {item.done ? (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
                         ) : (
                           <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
                         )}
                         <span className={cn(
-                          "text-sm",
-                          task.done && "text-muted-foreground line-through"
+                          "text-sm leading-relaxed",
+                          item.done && "text-muted-foreground line-through"
                         )}>
-                          {task.label}
+                          {item.label}
                         </span>
                       </button>
                     ))}

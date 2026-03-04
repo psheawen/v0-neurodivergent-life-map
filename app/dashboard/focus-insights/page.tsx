@@ -175,7 +175,7 @@ export default function FocusInsightsPage() {
               <CardContent className="flex flex-col items-center gap-4 py-12">
                 <BarChart3 className="h-12 w-12 text-muted-foreground" />
                 <p className="text-muted-foreground text-center">
-                  Connect your device and enable demo mode to see focus insights.
+                  Connect your device to see focus insights.
                 </p>
               </CardContent>
             </Card>

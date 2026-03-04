@@ -107,7 +107,7 @@ export default function PhysiologyDashboard() {
               <CardContent className="flex flex-col items-center gap-4 py-12">
                 <Activity className="h-12 w-12 text-muted-foreground" />
                 <p className="text-muted-foreground text-center">
-                  Connect your device and enable demo mode to see live physiological data.
+                  Connect your device to see live physiological data.
                 </p>
               </CardContent>
             </Card>

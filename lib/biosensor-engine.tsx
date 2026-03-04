@@ -91,7 +91,27 @@ function computeEngagement(clickFreq: number, idle: number, taskSwitch: number):
   return "low"
 }
 
+function loadSessionFlag(key: string, fallback: boolean): boolean {
+  if (typeof window === "undefined") return fallback
+  try {
+    const v = sessionStorage.getItem(key)
+    if (v === "true") return true
+    if (v === "false") return false
+    return fallback
+  } catch { return fallback }
+}
+
+function loadSessionString<T extends string>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback
+  try {
+    const v = sessionStorage.getItem(key)
+    return (v as T) ?? fallback
+  } catch { return fallback }
+}
+
 export function BiosensorProvider({ children }: { children: React.ReactNode }) {
+  // Always initialize with server-safe defaults to avoid hydration mismatch.
+  // sessionStorage values are restored in a useEffect after hydration.
   const [demoMode, setDemoMode] = useState(false)
   const [deviceStatus, setDeviceStatus] = useState<DeviceStatus>("disconnected")
   const [battery, setBattery] = useState(87)
@@ -110,6 +130,40 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
   const lastActivityRef = useRef(Date.now())
   const tickRef = useRef(0)
   const overrideRef = useRef<{ dopamine?: number; cortisol?: number } | null>(null)
+
+  // Restore session state from sessionStorage after hydration to avoid mismatch
+  const didRestoreSession = useRef(false)
+  useEffect(() => {
+    if (didRestoreSession.current) return
+    didRestoreSession.current = true
+    const storedDemo = loadSessionFlag("neuro-demo", false)
+    const storedDevice = loadSessionString<DeviceStatus>("neuro-device", "disconnected")
+    if (storedDemo) setDemoMode(true)
+    if (storedDevice !== "disconnected") setDeviceStatus(storedDevice)
+  }, [])
+
+  // Persist demo + device status to sessionStorage so it survives navigation
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("neuro-demo", String(demoMode))
+      sessionStorage.setItem("neuro-device", deviceStatus)
+    } catch {}
+  }, [demoMode, deviceStatus])
+
+  // Seed initial bio history when hydrating into an already-connected session
+  const didSeedRef = useRef(false)
+  useEffect(() => {
+    if (demoMode && deviceStatus === "connected" && bioHistory.length === 0 && !didSeedRef.current) {
+      didSeedRef.current = true
+      const now = Date.now()
+      const seed: BioDataPoint[] = Array.from({ length: 10 }, (_, i) => ({
+        time: now - (10 - i) * 3000,
+        dopamine: 60 + Math.sin(i * 0.3) * 8 + (Math.random() - 0.5) * 6,
+        cortisol: 28 + Math.cos(i * 0.25) * 5 + (Math.random() - 0.5) * 4,
+      }))
+      setBioHistory(seed)
+    }
+  }, [demoMode, deviceStatus, bioHistory.length])
 
   const cognitiveState = computeCognitiveState(dopamine, cortisol)
   const stressLevel = computeStressLevel(cortisol)
@@ -193,12 +247,32 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => {
       setDeviceStatus("connected")
       setDemoMode(true)
+      // Seed initial bio history so charts have data immediately
+      const now = Date.now()
+      const initialHistory: BioDataPoint[] = Array.from({ length: 10 }, (_, i) => ({
+        time: now - (10 - i) * 3000,
+        dopamine: 60 + Math.sin(i * 0.3) * 8 + (Math.random() - 0.5) * 6,
+        cortisol: 28 + Math.cos(i * 0.25) * 5 + (Math.random() - 0.5) * 4,
+      }))
+      setBioHistory(initialHistory)
     }, 2000)
   }, [])
 
   const disconnectDevice = useCallback(() => {
     setDeviceStatus("disconnected")
     setDemoMode(false)
+    setBioHistory([])
+    setDopamine(65)
+    setCortisol(30)
+    setBattery(87)
+    setSignalStrength(92)
+    tickRef.current = 0
+    overrideRef.current = null
+    didSeedRef.current = false
+    try {
+      sessionStorage.removeItem("neuro-demo")
+      sessionStorage.removeItem("neuro-device")
+    } catch {}
   }, [])
 
   const triggerStressSpike = useCallback(() => {

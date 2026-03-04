@@ -3,6 +3,7 @@ import { Inter, Space_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from '@/components/theme-provider'
 import { BiosensorProvider } from '@/lib/biosensor-engine'
+import { AssessmentProvider } from '@/lib/assessment-context'
 import { Toaster } from '@/components/ui/sonner'
 import './globals.css'
 
@@ -39,7 +40,9 @@ export default function RootLayout({
       <body className={`${inter.variable} ${spaceMono.variable} font-sans antialiased`} suppressHydrationWarning>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <BiosensorProvider>
-            {children}
+            <AssessmentProvider>
+              {children}
+            </AssessmentProvider>
             <Toaster />
           </BiosensorProvider>
         </ThemeProvider>
