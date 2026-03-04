@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { cn } from "@/lib/utils"
+import Link from "next/link"
 
 const features = [
   {
@@ -88,9 +89,12 @@ export function WelcomeTab() {
       </div>
 
       <div className="flex flex-col items-center gap-3">
-        <p className="text-sm text-muted-foreground text-center max-w-md leading-relaxed">
-          Head to the <span className="font-medium text-foreground">Biosensor</span> tab to connect a simulated device, or start with the <span className="font-medium text-foreground">Assessment</span> to discover your strengths.
-        </p>
+        <Link href="/device">
+          <Button size="lg" className="gap-2">
+            <Activity className="h-4 w-4" />
+            Connect Biosensor Device
+          </Button>
+        </Link>
         <p className="text-xs text-muted-foreground">
           Demo mode available -- no real hardware required
         </p>

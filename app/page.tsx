@@ -1,6 +1,6 @@
 "use client"
 
-import { Home, ClipboardList, Map, BookOpen, Compass, Activity } from "lucide-react"
+import { Home, ClipboardList, Map, BookOpen, Compass } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { NavHeader } from "@/components/nav-header"
 import { DemoControls } from "@/components/demo-controls"
@@ -13,7 +13,6 @@ import { AssessmentTab } from "@/components/tabs/assessment-tab"
 import { LifeMapTab } from "@/components/tabs/life-map-tab"
 import { StoriesTab } from "@/components/tabs/stories-tab"
 import { PathwaysTab } from "@/components/tabs/pathways-tab"
-import { BiosensorTab } from "@/components/tabs/biosensor-tab"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +22,6 @@ const tabs = [
   { value: "life-map", label: "Life Map", icon: Map },
   { value: "stories", label: "Stories", icon: BookOpen },
   { value: "pathways", label: "Pathways", icon: Compass },
-  { value: "biosensor", label: "Biosensor", icon: Activity },
 ]
 
 export default function HomePage() {
@@ -79,7 +77,6 @@ export default function HomePage() {
           <TabsContent value="life-map"><LifeMapTab /></TabsContent>
           <TabsContent value="stories"><StoriesTab /></TabsContent>
           <TabsContent value="pathways"><PathwaysTab /></TabsContent>
-          <TabsContent value="biosensor"><BiosensorTab /></TabsContent>
         </Tabs>
       </main>
 
