@@ -23,12 +23,12 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerDescription,
-} from "@/components/ui/drawer"
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import type { PathwayChatMessage } from "@/app/api/education-chat/route"
 
@@ -158,33 +158,22 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
         </Button>
       </div>
 
-      {/* Chat drawer */}
-      <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="flex max-h-[85vh] flex-col">
-          <DrawerHeader className="shrink-0 border-b border-border pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                  <Sparkles className="h-4 w-4 text-primary" />
-                </div>
-                <div>
-                  <DrawerTitle className="text-base">Pathway Advisor</DrawerTitle>
-                  <DrawerDescription className="text-xs">
-                    Ask questions, add phases, or create new journeys
-                  </DrawerDescription>
-                </div>
+      {/* Chat sheet */}
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="flex h-full w-full flex-col p-0 sm:max-w-md">
+          <SheetHeader className="shrink-0 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                <Sparkles className="h-4 w-4 text-primary" />
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 p-0"
-                onClick={() => setOpen(false)}
-                aria-label="Close chat"
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <div>
+                <SheetTitle className="text-base">Pathway Advisor</SheetTitle>
+                <SheetDescription className="text-xs">
+                  Ask questions, add phases, or create new journeys
+                </SheetDescription>
+              </div>
             </div>
-          </DrawerHeader>
+          </SheetHeader>
 
           {/* Messages area */}
           <ScrollArea className="min-h-0 flex-1 px-4">
@@ -426,7 +415,7 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
           </ScrollArea>
 
           {/* Input area */}
-          <div className="border-t border-border p-4">
+          <div className="shrink-0 border-t border-border p-4">
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -452,8 +441,8 @@ export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStr
               </Button>
             </form>
           </div>
-        </DrawerContent>
-      </Drawer>
+        </SheetContent>
+      </Sheet>
     </>
   )
 }
