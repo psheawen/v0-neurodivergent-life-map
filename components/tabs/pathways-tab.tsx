@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import {
   GraduationCap,
   Star,
@@ -22,6 +22,7 @@ import { useBiosensor } from "@/lib/biosensor-engine"
 import { useAssessment } from "@/lib/assessment-context"
 import { useVoice } from "@/hooks/use-voice"
 import { cn } from "@/lib/utils"
+import { EducationChatbot } from "@/components/education-chatbot"
 
 /* ───── Pathway data ───── */
 
@@ -45,7 +46,7 @@ interface Pathway {
   phases: Phase[]
 }
 
-const pathways: Pathway[] = [
+const initialPathways: Pathway[] = [
   {
     id: "education",
     title: "Education Pathway",
@@ -308,11 +309,33 @@ export function PathwaysTab() {
   const [selectedPathway, setSelectedPathway] = useState<string | null>(null)
   const [expandedPhase, setExpandedPhase] = useState<string | null>(null)
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set())
+  const [pathways, setPathways] = useState<Pathway[]>(initialPathways)
   const { completePhase, isPhaseCompleted, isPhaseUnlocked } = useAssessment()
   const { recordClick, adaptiveMode, stressLevel } = useBiosensor()
   const isStressed = adaptiveMode && stressLevel === "high"
 
   const selected = pathways.find(p => p.id === selectedPathway)
+
+  const addCustomPhase = useCallback((phase: Phase) => {
+    setPathways(prev =>
+      prev.map(p =>
+        p.id === "education"
+          ? { ...p, phases: [...p.phases, phase] }
+          : p
+      )
+    )
+  }, [])
+
+  // Build pathway context string for the AI
+  const educationPathway = pathways.find(p => p.id === "education")
+  const pathwayContext = educationPathway
+    ? `Current education pathway phases: ${educationPathway.phases
+        .map(p => {
+          const completed = isPhaseCompleted("education", p.id)
+          return `${p.title} (${completed ? "completed" : "in progress"})`
+        })
+        .join(", ")}`
+    : ""
 
   const toggleItem = (pathwayId: string, phaseId: string, itemId: string, phaseItems: ChecklistItem[]) => {
     recordClick()
@@ -413,6 +436,15 @@ export function PathwaysTab() {
             )
           })}
         </div>
+      )}
+
+      {/* Education Chatbot — only shown when education pathway is selected */}
+      {selectedPathway === "education" && (
+        <EducationChatbot
+          onAddPhase={addCustomPhase}
+          pathwayContext={pathwayContext}
+          isStressed={isStressed}
+        />
       )}
     </div>
   )
