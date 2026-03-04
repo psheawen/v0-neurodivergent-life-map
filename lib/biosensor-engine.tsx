@@ -28,6 +28,15 @@ export interface MedicationEntry {
   notes: string
 }
 
+export interface AssessmentResult {
+  type: "autism" | "adhd"
+  score: number
+  category: "low" | "moderate" | "high"
+  strengths: string[]
+  areasToGrow: string[]
+  suggestedActions: string[]
+}
+
 export interface BiosensorState {
   demoMode: boolean
   deviceStatus: DeviceStatus
@@ -45,6 +54,9 @@ export interface BiosensorState {
   showBreathingExercise: boolean
   showMedicationAdvisory: boolean
   optimalFocusHours: number[]
+  assessmentCompleted: boolean
+  assessmentResults: AssessmentResult[]
+  pathwayProgress: Record<string, number>
   // Actions
   toggleDemoMode: () => void
   connectDevice: () => void
@@ -61,6 +73,9 @@ export interface BiosensorState {
   dismissMedicationAdvisory: () => void
   recordClick: () => void
   recordTaskSwitch: () => void
+  completeAssessment: (results: AssessmentResult[]) => void
+  resetAssessment: () => void
+  advancePathwayPhase: (pathwayId: string) => void
 }
 
 const BiosensorContext = createContext<BiosensorState | null>(null)
@@ -104,6 +119,9 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
   const [adaptiveMode, setAdaptiveMode] = useState(true)
   const [showBreathingExercise, setShowBreathingExercise] = useState(false)
   const [showMedicationAdvisory, setShowMedicationAdvisory] = useState(false)
+  const [assessmentCompleted, setAssessmentCompleted] = useState(false)
+  const [assessmentResults, setAssessmentResults] = useState<AssessmentResult[]>([])
+  const [pathwayProgress, setPathwayProgress] = useState<Record<string, number>>({ education: 0, strength: 0, scholarship: 0 })
   const [clickCount, setClickCount] = useState(0)
   const [taskSwitchCount, setTaskSwitchCount] = useState(0)
   const [idleSeconds, setIdleSeconds] = useState(0)
@@ -245,6 +263,20 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => setTaskSwitchCount(c => Math.max(0, c - 1)), 15000)
   }, [])
 
+  const completeAssessment = useCallback((results: AssessmentResult[]) => {
+    setAssessmentResults(results)
+    setAssessmentCompleted(true)
+  }, [])
+
+  const resetAssessment = useCallback(() => {
+    setAssessmentResults([])
+    setAssessmentCompleted(false)
+  }, [])
+
+  const advancePathwayPhase = useCallback((pathwayId: string) => {
+    setPathwayProgress(prev => ({ ...prev, [pathwayId]: (prev[pathwayId] || 0) + 1 }))
+  }, [])
+
   const optimalFocusHours = [9, 10, 11, 14, 15]
 
   return (
@@ -261,6 +293,7 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
       medications, consentEnabled, adaptiveMode,
       showBreathingExercise, showMedicationAdvisory,
       optimalFocusHours,
+      assessmentCompleted, assessmentResults, pathwayProgress,
       toggleDemoMode, connectDevice, disconnectDevice,
       triggerStressSpike, triggerDopamineDrop, triggerEmotionalOverload, resetToStable,
       setConsentEnabled, setAdaptiveMode,
@@ -268,6 +301,7 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
       dismissBreathingExercise: () => setShowBreathingExercise(false),
       dismissMedicationAdvisory: () => setShowMedicationAdvisory(false),
       recordClick, recordTaskSwitch,
+      completeAssessment, resetAssessment, advancePathwayPhase,
     }}>
       {children}
     </BiosensorContext.Provider>
