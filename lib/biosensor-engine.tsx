@@ -110,8 +110,10 @@ function loadSessionString<T extends string>(key: string, fallback: T): T {
 }
 
 export function BiosensorProvider({ children }: { children: React.ReactNode }) {
-  const [demoMode, setDemoMode] = useState(() => loadSessionFlag("neuro-demo", false))
-  const [deviceStatus, setDeviceStatus] = useState<DeviceStatus>(() => loadSessionString("neuro-device", "disconnected"))
+  // Always initialize with server-safe defaults to avoid hydration mismatch.
+  // sessionStorage values are restored in a useEffect after hydration.
+  const [demoMode, setDemoMode] = useState(false)
+  const [deviceStatus, setDeviceStatus] = useState<DeviceStatus>("disconnected")
   const [battery, setBattery] = useState(87)
   const [signalStrength, setSignalStrength] = useState(92)
   const [dopamine, setDopamine] = useState(65)
@@ -128,6 +130,17 @@ export function BiosensorProvider({ children }: { children: React.ReactNode }) {
   const lastActivityRef = useRef(Date.now())
   const tickRef = useRef(0)
   const overrideRef = useRef<{ dopamine?: number; cortisol?: number } | null>(null)
+
+  // Restore session state from sessionStorage after hydration to avoid mismatch
+  const didRestoreSession = useRef(false)
+  useEffect(() => {
+    if (didRestoreSession.current) return
+    didRestoreSession.current = true
+    const storedDemo = loadSessionFlag("neuro-demo", false)
+    const storedDevice = loadSessionString<DeviceStatus>("neuro-device", "disconnected")
+    if (storedDemo) setDemoMode(true)
+    if (storedDevice !== "disconnected") setDeviceStatus(storedDevice)
+  }, [])
 
   // Persist demo + device status to sessionStorage so it survives navigation
   useEffect(() => {
