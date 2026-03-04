@@ -3,7 +3,21 @@
 import { useState, useRef, useEffect } from "react"
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
-import { MessageSquare, Send, X, Plus, CheckCircle2, Sparkles, BookOpen, Brain, Target } from "lucide-react"
+import {
+  MessageSquare,
+  Send,
+  X,
+  Plus,
+  CheckCircle2,
+  Sparkles,
+  BookOpen,
+  Brain,
+  Target,
+  Rocket,
+  GraduationCap,
+  Star,
+  Coins,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -16,7 +30,7 @@ import {
   DrawerDescription,
 } from "@/components/ui/drawer"
 import { cn } from "@/lib/utils"
-import type { EducationChatMessage } from "@/app/api/education-chat/route"
+import type { PathwayChatMessage } from "@/app/api/education-chat/route"
 
 interface Phase {
   id: string
@@ -25,8 +39,17 @@ interface Phase {
   items: { id: string; label: string }[]
 }
 
-interface EducationChatbotProps {
-  onAddPhase: (phase: Phase) => void
+interface NewPathway {
+  id: string
+  title: string
+  description: string
+  icon: "graduation" | "star" | "coins"
+  phases: Phase[]
+}
+
+interface PathwayChatbotProps {
+  onAddPhase: (pathwayId: string, phase: Phase) => void
+  onAddPathway: (pathway: NewPathway) => void
   pathwayContext: string
   isStressed: boolean
 }
@@ -35,24 +58,24 @@ const STARTER_PROMPTS = [
   { icon: BookOpen, label: "What courses suit my learning style?" },
   { icon: Brain, label: "Help me plan study strategies for ADHD" },
   { icon: Target, label: "I want to prepare for a coding bootcamp" },
+  { icon: Rocket, label: "Create a new journey for me" },
 ]
 
-function getUIMessageText(msg: { parts?: Array<{ type: string; text?: string }> }): string {
-  if (!msg.parts || !Array.isArray(msg.parts)) return ""
-  return msg.parts
-    .filter((p): p is { type: "text"; text: string } => p.type === "text")
-    .map((p) => p.text)
-    .join("")
+function PathwayIcon({ type, className }: { type: string; className?: string }) {
+  if (type === "graduation") return <GraduationCap className={className} />
+  if (type === "star") return <Star className={className} />
+  return <Coins className={className} />
 }
 
-export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: EducationChatbotProps) {
+export function PathwayChatbot({ onAddPhase, onAddPathway, pathwayContext, isStressed }: PathwayChatbotProps) {
   const [open, setOpen] = useState(false)
   const [addedPhases, setAddedPhases] = useState<Set<string>>(new Set())
+  const [addedPathways, setAddedPathways] = useState<Set<string>>(new Set())
   const [input, setInput] = useState("")
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const { messages, sendMessage, addToolOutput, status } =
-    useChat<EducationChatMessage>({
+    useChat<PathwayChatMessage>({
       transport: new DefaultChatTransport({
         api: "/api/education-chat",
         prepareSendMessagesRequest: ({ id, messages }) => ({
@@ -66,14 +89,12 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
 
       onToolCall({ toolCall }) {
         if (toolCall.dynamic) return
-        // generatePhase is a client-side tool — we don't auto-respond
-        // The user must click "Add to Pathway" to provide the output
+        // Both tools are client-side — user must click to approve
       },
     })
 
   const isLoading = status === "streaming" || status === "submitted"
 
-  // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -88,7 +109,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
 
   const handleAddPhase = (
     toolCallId: string,
-    phaseInput: { title: string; description: string; items: { id: string; label: string }[] }
+    phaseInput: { pathwayId: string; title: string; description: string; items: { id: string; label: string }[] }
   ) => {
     const phase: Phase = {
       id: `custom-${Date.now()}`,
@@ -97,13 +118,27 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
       items: phaseInput.items,
     }
 
-    onAddPhase(phase)
+    onAddPhase(phaseInput.pathwayId, phase)
     setAddedPhases((prev) => new Set(prev).add(toolCallId))
 
     addToolOutput({
       tool: "generatePhase",
       toolCallId,
-      output: `Phase "${phase.title}" was successfully added to the education pathway.`,
+      output: `Phase "${phase.title}" was successfully added to the pathway.`,
+    })
+  }
+
+  const handleAddPathway = (
+    toolCallId: string,
+    pathwayInput: NewPathway
+  ) => {
+    onAddPathway(pathwayInput)
+    setAddedPathways((prev) => new Set(prev).add(toolCallId))
+
+    addToolOutput({
+      tool: "createPathway",
+      toolCallId,
+      output: `Pathway "${pathwayInput.title}" was successfully created with ${pathwayInput.phases.length} phases.`,
     })
   }
 
@@ -117,7 +152,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
           size="lg"
           className="h-14 w-14 rounded-full shadow-lg"
           onClick={() => setOpen(true)}
-          aria-label="Open education advisor chat"
+          aria-label="Open pathway advisor chat"
         >
           <MessageSquare className="h-6 w-6" />
         </Button>
@@ -125,7 +160,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
 
       {/* Chat drawer */}
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="max-h-[75vh]">
+        <DrawerContent className="max-h-[85vh]">
           <DrawerHeader className="border-b border-border pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -133,9 +168,9 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                   <Sparkles className="h-4 w-4 text-primary" />
                 </div>
                 <div>
-                  <DrawerTitle className="text-base">Education Advisor</DrawerTitle>
+                  <DrawerTitle className="text-base">Pathway Advisor</DrawerTitle>
                   <DrawerDescription className="text-xs">
-                    Ask questions or get custom pathway phases
+                    Ask questions, add phases, or create new journeys
                   </DrawerDescription>
                 </div>
               </div>
@@ -152,7 +187,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
           </DrawerHeader>
 
           {/* Messages area */}
-          <ScrollArea className="flex-1 px-4" style={{ height: "calc(75vh - 180px)" }}>
+          <ScrollArea className="flex-1 px-4" style={{ height: "calc(85vh - 180px)" }}>
             <div ref={scrollRef} className="flex flex-col gap-4 py-4">
               {messages.length === 0 ? (
                 <div className="flex flex-col items-center gap-4 py-6">
@@ -161,10 +196,10 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                   </div>
                   <div className="text-center">
                     <p className="text-sm font-medium text-foreground">
-                      Hi! I'm your education advisor.
+                      {"Hi! I'm your pathway advisor."}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      Ask me anything about education, or I can create custom pathway phases for you.
+                      Ask me anything about education, strengths, or scholarships. I can add phases to existing pathways or create entirely new journeys.
                     </p>
                   </div>
                   <div className="flex flex-col gap-2 w-full max-w-sm">
@@ -195,7 +230,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                           <div
                             key={index}
                             className={cn(
-                              "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed",
+                              "max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
                               message.role === "user"
                                 ? "bg-primary text-primary-foreground"
                                 : "bg-muted text-foreground"
@@ -222,47 +257,35 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                           )
                         }
 
-                        if (
-                          part.state === "input-available" ||
-                          part.state === "output-available"
-                        ) {
+                        if (part.state === "input-available" || part.state === "output-available") {
                           return (
                             <Card
                               key={index}
                               className={cn(
                                 "max-w-[85%]",
-                                isAdded
-                                  ? "border-success/30 bg-success/5"
-                                  : "border-primary/20"
+                                isAdded ? "border-green-500/30 bg-green-50 dark:bg-green-950/20" : "border-primary/20"
                               )}
                             >
                               <CardContent className="p-3">
                                 <div className="flex flex-col gap-2">
                                   <div className="flex items-center gap-2">
-                                    <Badge
-                                      variant="outline"
-                                      className="text-xs border-primary/30 text-primary"
-                                    >
+                                    <Badge variant="outline" className="text-xs border-primary/30 text-primary">
                                       New Phase
                                     </Badge>
+                                    <Badge variant="outline" className="text-xs">
+                                      {part.input.pathwayId}
+                                    </Badge>
                                     {isAdded && (
-                                      <Badge className="bg-success/10 text-success border-0 text-xs">
+                                      <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-xs">
                                         Added
                                       </Badge>
                                     )}
                                   </div>
-                                  <h4 className="text-sm font-semibold text-foreground">
-                                    {part.input.title}
-                                  </h4>
-                                  <p className="text-xs text-muted-foreground leading-relaxed">
-                                    {part.input.description}
-                                  </p>
+                                  <h4 className="text-sm font-semibold text-foreground">{part.input.title}</h4>
+                                  <p className="text-xs text-muted-foreground leading-relaxed">{part.input.description}</p>
                                   <div className="flex flex-col gap-1.5">
                                     {part.input.items.map((item) => (
-                                      <div
-                                        key={item.id}
-                                        className="flex items-start gap-2 text-xs text-muted-foreground"
-                                      >
+                                      <div key={item.id} className="flex items-start gap-2 text-xs text-muted-foreground">
                                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground/50" />
                                         <span className="leading-relaxed">{item.label}</span>
                                       </div>
@@ -272,17 +295,15 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                                     <Button
                                       size="sm"
                                       className="mt-1 gap-1.5"
-                                      onClick={() =>
-                                        handleAddPhase(part.toolCallId, part.input)
-                                      }
+                                      onClick={() => handleAddPhase(part.toolCallId, part.input)}
                                     >
                                       <Plus className="h-3.5 w-3.5" />
                                       Add to Pathway
                                     </Button>
                                   )}
                                   {isAdded && (
-                                    <p className="text-xs text-success mt-1">
-                                      Phase added to your education pathway!
+                                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                                      Phase added to your pathway!
                                     </p>
                                   )}
                                 </div>
@@ -293,11 +314,92 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
 
                         if (part.state === "output-error") {
                           return (
-                            <div
-                              key={index}
-                              className="text-xs text-destructive"
-                            >
+                            <div key={index} className="text-xs text-destructive">
                               Something went wrong generating the phase. Please try again.
+                            </div>
+                          )
+                        }
+                      }
+
+                      if (part.type === "tool-createPathway") {
+                        const isAdded = addedPathways.has(part.toolCallId)
+
+                        if (part.state === "input-streaming") {
+                          return (
+                            <Card key={index} className="max-w-[85%] border-primary/20">
+                              <CardContent className="p-3">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Rocket className="h-3.5 w-3.5 animate-pulse text-primary" />
+                                  Building a new journey...
+                                </div>
+                              </CardContent>
+                            </Card>
+                          )
+                        }
+
+                        if (part.state === "input-available" || part.state === "output-available") {
+                          return (
+                            <Card
+                              key={index}
+                              className={cn(
+                                "max-w-[85%]",
+                                isAdded ? "border-green-500/30 bg-green-50 dark:bg-green-950/20" : "border-primary/20"
+                              )}
+                            >
+                              <CardContent className="p-3">
+                                <div className="flex flex-col gap-3">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-xs border-primary/30 text-primary">
+                                      New Journey
+                                    </Badge>
+                                    {isAdded && (
+                                      <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-xs">
+                                        Created
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                                      <PathwayIcon type={part.input.icon} className="h-4 w-4 text-primary" />
+                                    </div>
+                                    <div>
+                                      <h4 className="text-sm font-semibold text-foreground">{part.input.title}</h4>
+                                      <p className="text-xs text-muted-foreground">{part.input.description}</p>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-col gap-2">
+                                    {part.input.phases.map((phase) => (
+                                      <div key={phase.id} className="rounded-lg border border-border/50 p-2">
+                                        <p className="text-xs font-medium text-foreground">{phase.title}</p>
+                                        <p className="text-xs text-muted-foreground mt-0.5">{phase.items.length} steps</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  {!isAdded && part.state === "input-available" && (
+                                    <Button
+                                      size="sm"
+                                      className="mt-1 gap-1.5"
+                                      onClick={() => handleAddPathway(part.toolCallId, part.input)}
+                                    >
+                                      <Plus className="h-3.5 w-3.5" />
+                                      Create Journey
+                                    </Button>
+                                  )}
+                                  {isAdded && (
+                                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                                      Journey created! Select it from the pathway cards above.
+                                    </p>
+                                  )}
+                                </div>
+                              </CardContent>
+                            </Card>
+                          )
+                        }
+
+                        if (part.state === "output-error") {
+                          return (
+                            <div key={index} className="text-xs text-destructive">
+                              Something went wrong creating the journey. Please try again.
                             </div>
                           )
                         }
@@ -313,9 +415,9 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
                 <div className="flex items-start">
                   <div className="rounded-xl bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
                     <span className="inline-flex gap-1">
-                      <span className="animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
-                      <span className="animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
-                      <span className="animate-bounce" style={{ animationDelay: "300ms" }}>.</span>
+                      <span className="animate-bounce" style={{ animationDelay: "0ms" }}>{"."}</span>
+                      <span className="animate-bounce" style={{ animationDelay: "150ms" }}>{"."}</span>
+                      <span className="animate-bounce" style={{ animationDelay: "300ms" }}>{"."}</span>
                     </span>
                   </div>
                 </div>
@@ -335,7 +437,7 @@ export function EducationChatbot({ onAddPhase, pathwayContext, isStressed }: Edu
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about education, study tips..."
+                placeholder="Ask about education, strengths, scholarships..."
                 disabled={isLoading}
                 className="flex-1 rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 disabled:opacity-50"
               />

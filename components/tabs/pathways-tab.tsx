@@ -22,7 +22,7 @@ import { useBiosensor } from "@/lib/biosensor-engine"
 import { useAssessment } from "@/lib/assessment-context"
 import { useVoice } from "@/hooks/use-voice"
 import { cn } from "@/lib/utils"
-import { EducationChatbot } from "@/components/education-chatbot"
+import { PathwayChatbot } from "@/components/education-chatbot"
 
 /* ───── Pathway data ───── */
 
@@ -316,26 +316,32 @@ export function PathwaysTab() {
 
   const selected = pathways.find(p => p.id === selectedPathway)
 
-  const addCustomPhase = useCallback((phase: Phase) => {
+  const addCustomPhase = useCallback((pathwayId: string, phase: Phase) => {
     setPathways(prev =>
       prev.map(p =>
-        p.id === "education"
+        p.id === pathwayId
           ? { ...p, phases: [...p.phases, phase] }
           : p
       )
     )
   }, [])
 
-  // Build pathway context string for the AI
-  const educationPathway = pathways.find(p => p.id === "education")
-  const pathwayContext = educationPathway
-    ? `Current education pathway phases: ${educationPathway.phases
-        .map(p => {
-          const completed = isPhaseCompleted("education", p.id)
-          return `${p.title} (${completed ? "completed" : "in progress"})`
+  const addCustomPathway = useCallback((pathway: Pathway) => {
+    setPathways(prev => [...prev, pathway])
+  }, [])
+
+  // Build pathway context string for the AI — include ALL pathways
+  const pathwayContext = pathways
+    .map(p => {
+      const phases = p.phases
+        .map(ph => {
+          const completed = isPhaseCompleted(p.id, ph.id)
+          return `${ph.title} (${completed ? "completed" : "in progress"})`
         })
-        .join(", ")}`
-    : ""
+        .join(", ")
+      return `${p.title} [id: ${p.id}]: ${phases}`
+    })
+    .join(" | ")
 
   const toggleItem = (pathwayId: string, phaseId: string, itemId: string, phaseItems: ChecklistItem[]) => {
     recordClick()
@@ -438,14 +444,13 @@ export function PathwaysTab() {
         </div>
       )}
 
-      {/* Education Chatbot — only shown when education pathway is selected */}
-      {selectedPathway === "education" && (
-        <EducationChatbot
-          onAddPhase={addCustomPhase}
-          pathwayContext={pathwayContext}
-          isStressed={isStressed}
-        />
-      )}
+      {/* Pathway Advisor Chatbot — always accessible */}
+      <PathwayChatbot
+        onAddPhase={addCustomPhase}
+        onAddPathway={addCustomPathway}
+        pathwayContext={pathwayContext}
+        isStressed={isStressed}
+      />
     </div>
   )
 }
