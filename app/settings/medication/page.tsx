@@ -14,6 +14,7 @@ import { DemoControls } from "@/components/demo-controls"
 import { BreathingExercise } from "@/components/breathing-exercise"
 import { MedicationAdvisory } from "@/components/medication-advisory"
 import { EthicsBanner } from "@/components/ethics-banner"
+import { TakeABreak } from "@/components/take-a-break"
 import { useBiosensor } from "@/lib/biosensor-engine"
 import { cn } from "@/lib/utils"
 
@@ -199,6 +200,7 @@ export default function MedicationPage() {
         </div>
       </main>
 
+      <TakeABreak />
       <BreathingExercise />
       <MedicationAdvisory />
       <DemoControls />
